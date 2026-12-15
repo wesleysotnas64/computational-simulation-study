@@ -41,7 +41,7 @@ while (!Raylib.WindowShouldClose())
     // 1. Calcular o comportamento de todos os agentes
     foreach (Agent agent in agents)
     {
-        agent.CalculateSeparation(agents);
+        agent.CalculateFlocking(agents);
     }
 
     // 2. Atualizar a posição e direção de todos os agentes

@@ -12,7 +12,7 @@ public class Agent
     public float Size { get; private set; }
     public float Speed { get; private set; }
 
-    public float PerceptionRadius { get; private set; } = 10f;
+    public float PerceptionRadius { get; private set; } = 20f;
 
     private readonly Rectangle Bounds;
 
@@ -93,6 +93,71 @@ public class Agent
             nextDirection = Direction;
         }
     }
+
+
+    public void CalculateFlocking(List<Agent> agents)
+    {
+        Vector2 separation = Vector2.Zero;
+        Vector2 alignment = Vector2.Zero;
+
+        int neighborCount = 0;
+
+        foreach (Agent other in agents)
+        {
+            if (other == this)
+                continue;
+
+            // Distância considerando o contorno periódico
+            Vector2 offset = GetToroidalOffset(other.Position - Position);
+
+            float distanceSquared = offset.LengthSquared();
+
+            if (distanceSquared <= 0 ||
+                distanceSquared >= PerceptionRadius * PerceptionRadius)
+                continue;
+
+            // Separação
+            separation -= offset / distanceSquared;
+
+            // Alinhamento
+            alignment += other.Direction;
+
+            neighborCount++;
+        }
+
+        if (neighborCount == 0)
+        {
+            nextDirection = Direction;
+            return;
+        }
+
+        // Força de separação
+        Vector2 separationForce = separation.LengthSquared() > 0.0001f
+            ? Vector2.Normalize(separation)
+            : Vector2.Zero;
+
+        // Direção média dos vizinhos
+        Vector2 averageDirection = alignment / neighborCount;
+
+        Vector2 alignmentForce = Vector2.Zero;
+
+        if (averageDirection.LengthSquared() > 0.0001f)
+        {
+            averageDirection = Vector2.Normalize(averageDirection);
+            alignmentForce = averageDirection - Direction;
+        }
+
+        // Combinação das regras
+        Vector2 newDirection =
+            Direction +
+            separationForce +
+            alignmentForce;
+
+        nextDirection = newDirection.LengthSquared() > 0.0001f
+            ? Vector2.Normalize(newDirection)
+            : Direction;
+    }
+
 
     public void Update(float deltaTime)
     {
