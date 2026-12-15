@@ -12,7 +12,11 @@ public class Agent
     public float Size { get; private set; }
     public float Speed { get; private set; }
 
+    public float PerceptionRadius { get; private set; } = 10f;
+
     private readonly Rectangle Bounds;
+
+    private Vector2 nextDirection;
 
     public Agent(
         float size,
@@ -41,20 +45,83 @@ public class Agent
         Direction = direction ?? GenerateRandomDirection();
         Direction = Vector2.Normalize(Direction);
 
+        nextDirection = Direction;
+
         // Velocidade aleatória
-        Speed = speed ?? Random.Shared.NextSingle() * 60f + 40f;
+        Speed = speed ?? Random.Shared.NextSingle() * 100f + 50f;
 
         // Cor aleatória
         Color = color ?? GetRandomColor();
     }
 
+    public void CalculateSeparation(List<Agent> agents)
+    {
+        Vector2 separation = Vector2.Zero;
+
+        foreach (Agent other in agents)
+        {
+            // Ignora o próprio agente
+            if (other == this)
+                continue;
+
+            // Distância considerando o contorno periódico
+            Vector2 offset = GetToroidalOffset(other.Position - Position);
+
+            float distance = offset.Length();
+
+            // Considera apenas vizinhos dentro do raio de percepção
+            if (distance <= 0 || distance >= PerceptionRadius)
+                continue;
+
+            // Força de afastamento
+            separation -= offset / (distance * distance);
+        }
+
+        // Se não houver vizinhos próximos, mantém a direção atual
+        if (separation.LengthSquared() > 0.0001f)
+        {
+            // Combina a direção atual com a força de separação
+            Vector2 newDirection = Direction + Vector2.Normalize(separation);
+
+            if (newDirection.LengthSquared() > 0.0001f)
+                nextDirection = Vector2.Normalize(newDirection);
+            else
+                nextDirection = Direction;
+        }
+        else
+        {
+            nextDirection = Direction;
+        }
+    }
+
     public void Update(float deltaTime)
     {
+        // Aplica a nova direção calculada
+        Direction = nextDirection;
+
         // Movimentação
         Position += Direction * Speed * deltaTime;
 
         // Condições de contorno periódicas
         WrapPosition();
+    }
+
+    private Vector2 GetToroidalOffset(Vector2 offset)
+    {
+        float halfWidth = Bounds.Width / 2f;
+        float halfHeight = Bounds.Height / 2f;
+
+        if (offset.X > halfWidth)
+            offset.X -= Bounds.Width;
+        else if (offset.X < -halfWidth)
+            offset.X += Bounds.Width;
+
+        if (offset.Y > halfHeight)
+            offset.Y -= Bounds.Height;
+        else if (offset.Y < -halfHeight)
+            offset.Y += Bounds.Height;
+
+        return offset;
     }
 
     private void WrapPosition()

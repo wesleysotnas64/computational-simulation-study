@@ -1,4 +1,5 @@
-﻿using Raylib_cs;
+﻿
+using Raylib_cs;
 
 // Configurações da janela
 const int ScreenWidth = 800;
@@ -20,13 +21,14 @@ Rectangle simulationBounds = new(
     ScreenWidth, ScreenHeight - HeaderHeight
 );
 
+// Criação dos agentes
 List<Agent> agents = [];
-int qtdAgents = 1000;
+int qtdAgents = 100;
 
 for (int i = 0; i < qtdAgents; i++)
 {
     agents.Add(new Agent(
-        size: 10f,
+        size: 5f,
         bounds: simulationBounds
     ));
 }
@@ -36,13 +38,24 @@ while (!Raylib.WindowShouldClose())
 {
     float deltaTime = Raylib.GetFrameTime();
 
+    // 1. Calcular o comportamento de todos os agentes
+    foreach (Agent agent in agents)
+    {
+        agent.CalculateSeparation(agents);
+    }
+
+    // 2. Atualizar a posição e direção de todos os agentes
+    foreach (Agent agent in agents)
+    {
+        agent.Update(deltaTime);
+    }
+
     Raylib.BeginDrawing();
     Raylib.ClearBackground(backgroundColor);
 
-    // Ambiente
-    foreach (var agent in agents)
+    // Desenhar os agentes
+    foreach (Agent agent in agents)
     {
-        agent.Update(deltaTime);
         agent.Draw();
     }
 
